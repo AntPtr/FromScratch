@@ -2,7 +2,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <float.h>
-
+#include "handmade_config.h"
 
 #define local_persist static
 #define global_variable static
@@ -109,6 +109,19 @@ typedef enum platform_file_type
   PlatformFileType_SavedFile,
 } platform_file_type;
 
+typedef struct debug_process_state
+{
+  bool32 StartedSuccessfully;
+  bool32 IsRunning;
+  int32 ReturnCode;
+} debug_process_state;
+
+typedef struct debug_executing_process
+{
+  uint64 Handle;
+} debug_executing_process;
+
+
 #define PLATFORM_GET_ALL_FILE_OF_TYPE_BEGIN(name) platform_file_group name(platform_file_type Type, void *PlatformState)
 typedef PLATFORM_GET_ALL_FILE_OF_TYPE_BEGIN(platform_get_all_file_of_type_begin);
 
@@ -149,6 +162,13 @@ typedef DEBUG_PLATFORM_READ_ENTIRE_FILE(debug_platform_read_entire_file);
 #define DEBUG_PLATFORM_WRITE_ENTIRE_FILE(name) bool32 name (char *Filename, uint32 MemorySize, void *Memory)
 typedef DEBUG_PLATFORM_WRITE_ENTIRE_FILE(debug_platform_write_entire_file);
 
+#define DEBUG_PLATFORM_EXECUTE_SYS_COMMAND(name) debug_executing_process name (char *Path, char *Command, char *CommandLine)
+typedef DEBUG_PLATFORM_EXECUTE_SYS_COMMAND(debug_platform_execute_sys_command);
+
+#define DEBUG_PLATFORM_GET_PROCESS_STATE(name) debug_process_state name (debug_executing_process Process)
+typedef DEBUG_PLATFORM_GET_PROCESS_STATE(debug_platform_get_process_state);
+
+
 struct platform_api
 {
   void *PlatformState;
@@ -168,6 +188,8 @@ struct platform_api
   debug_platform_free_file_memory *DEBUGFreeFileMemory;
   debug_platform_read_entire_file *DEBUGReadEntireFile;
   debug_platform_write_entire_file *DEBUGWriteEntireFile;
+  debug_platform_execute_sys_command *DEBUGExecuteSysCommand;
+  debug_platform_get_process_state *DEBUGGetProcessState;
 };
 
 global_variable platform_api Platform;
@@ -311,8 +333,6 @@ struct game_input
   real32 dtForFrame;
   
   game_controller_input Controllers[5];
-
-  bool32 ExcutableReloaded;
 };
 
 inline bool32 WasPressed(game_button_state State)
@@ -472,6 +492,9 @@ struct game_memory
 
   platform_work_queue *HighPriorityQueue;
   platform_work_queue *LowPriorityQueue;
+
+  bool32 ExcutableReloaded;
+
 
   platform_api PlatformAPI;
 

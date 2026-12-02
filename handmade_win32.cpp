@@ -360,6 +360,55 @@ DEBUG_PLATFORM_WRITE_ENTIRE_FILE(DEBUGPlatformWriteEntireFile)
   return Result;
 }
 
+DEBUG_PLATFORM_EXECUTE_SYS_COMMAND(DEBUGExecuteSysCommand)
+{
+  debug_executing_process Result;
+  STARTUPINFO StartUpInfo = {};
+  StartUpInfo.cb = sizeof(StartUpInfo);
+  StartUpInfo.dwFlags = STARTF_USESHOWWINDOW;
+  StartUpInfo.wShowWindow = SW_HIDE;
+  
+  PROCESS_INFORMATION ProcessInfo = {};
+
+  if(CreateProcess(Command, CommandLine, 0, 0,
+		   FALSE, 0, 0, Path, &StartUpInfo, &ProcessInfo))
+  {
+    //Assert(sizeof(Result.Handle) >= sizeof(ProcessInfo.hProcess));
+    *(HANDLE *)&Result.Handle = ProcessInfo.hProcess;
+  }
+  else
+  {
+    *(HANDLE *)&Result.Handle = INVALID_HANDLE_VALUE;
+  }
+
+  return Result;
+}
+
+DEBUG_PLATFORM_GET_PROCESS_STATE(DEBUGGetProcessState)
+{
+  debug_process_state Result = {};
+  HANDLE hProcess = *(HANDLE *)&Process.Handle;
+
+  if(hProcess != INVALID_HANDLE_VALUE)
+  {
+    Result.StartedSuccessfully = true;
+    if(WaitForSingleObject(hProcess, 0) == WAIT_OBJECT_0)
+    {
+      DWORD ReturnCode = 0;
+      GetExitCodeProcess(hProcess, &ReturnCode);
+      Result.ReturnCode = ReturnCode;
+      CloseHandle(hProcess);
+    }
+    else
+    {
+      Result.IsRunning = true;
+    }
+  }
+
+  return Result;
+}
+
+
 internal void Win32LoadXInput()
 {
   HMODULE XInputLibrary = LoadLibraryA("xinput1_4.dll");
@@ -1311,12 +1360,16 @@ int WINAPI wWinMain(HINSTANCE Instance,
       GameMemory.PlatformAPI.DEBUGFreeFileMemory = DEBUGPlatformFreeFileMemory;
       GameMemory.PlatformAPI.DEBUGReadEntireFile = DEBUGPlatformReadEntireFile;
       GameMemory.PlatformAPI.DEBUGWriteEntireFile = DEBUGPlatformWriteEntireFile;
+      GameMemory.PlatformAPI.DEBUGExecuteSysCommand = DEBUGExecuteSysCommand;
+      GameMemory.PlatformAPI.DEBUGGetProcessState = DEBUGGetProcessState;
       GameMemory.PermanentStorage = Win32State.GameMemoryBlock;
       GameMemory.TransientStorage = ((uint8 *)GameMemory.PermanentStorage + GameMemory.PermanentStorageSize);
       GameMemory.DebugStorage = ((uint8 *)GameMemory.TransientStorage + GameMemory.TransientStorageSize);
       GameMemory.HighPriorityQueue = &HighPriorityQueue;
       GameMemory.LowPriorityQueue = &LowPriorityQueue;
+      
 
+      
       GameMemory.PlatformAPI.AddEntry = Win32AddEntry;
       GameMemory.PlatformAPI.CompleteAllWork = Win32CompleteAllWork;
 
@@ -1379,7 +1432,7 @@ int WINAPI wWinMain(HINSTANCE Instance,
 
 	  BEGIN_BLOCK(ExecutableReady);
 	  NewInput->dtForFrame = TargetSecPFrame;
-	  NewInput->ExcutableReloaded = false;
+	  GameMemory.ExcutableReloaded = false;
 
 	  if(CompareFileTime(&NewDLLWriteTime, &Game.DLLLastWriteTime) != 0)
 	  {
@@ -1391,7 +1444,7 @@ int WINAPI wWinMain(HINSTANCE Instance,
 
 	    Win32UnloadGameCode(&Game);
 	    Game = Win32LoadGameCode(SourceGameCodeDLLFullPath, TempGameCodeDLLFullPath, LockFullPath);
-	    NewInput->ExcutableReloaded = true;
+	    GameMemory.ExcutableReloaded = true;
 	  }
 	  END_BLOCK(ExecutableReady);
 

@@ -70,6 +70,9 @@ struct debug_state
   bool32 Initialized;
 
   platform_work_queue *HighPriorityQueue;
+
+  bool32 Compiling;
+  debug_executing_process Compiler;
   
   memory_arena DebugArena;
   

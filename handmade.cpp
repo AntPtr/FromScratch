@@ -868,7 +868,7 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
   DEBUGStart(TranState->Assets, Buffer->Width, Buffer->Height);
  
   
-  if(Input->ExcutableReloaded)
+  if(Memory->ExcutableReloaded)
   {
     for(uint32 GroundBufferIndex = 0; GroundBufferIndex < TranState->GroundBufferCount; ++GroundBufferIndex)
     {

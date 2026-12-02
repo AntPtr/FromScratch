@@ -445,6 +445,19 @@ bool32 MyStrCmp(const char *A, const char *B)
     return (*A == *B);
 }
 
+internal void WriteHandmadeConfig(debug_state *DebugState, bool32 UsedDebugCamera)
+{
+  char Temp[4096];
+  int TempSize = _snprintf_s(Temp, sizeof(Temp), "#define DEBUG_UseDebugCamera %d \n", UsedDebugCamera);
+  Platform.DEBUGWriteEntireFile("../code/handmade_config.h", TempSize, Temp);
+
+  if(!DebugState->Compiling)
+  {
+    DebugState->Compiling = true;
+    DebugState->Compiler = Platform.DEBUGExecuteSysCommand("..\\code", "c:\\windows\\system32/cmd.exe", "/C Make.bat");
+  }
+}
+
 internal void DrawDebugMainMenu(debug_state *DebugState, render_group *RenderGroup, v2 MouseP)
 {
   char *MenuItems[] =
@@ -525,7 +538,23 @@ internal void DEBUGEnd(game_input *Input, loaded_bitmap *DrawBuffer)
 	  DebugState->Paused = !DebugState->Paused;
 	}
       }
+
+      WriteHandmadeConfig(DebugState, !DEBUG_UseDebugCamera);
     }
+
+    if(DebugState->Compiling)
+    {
+      debug_process_state State = Platform.DEBUGGetProcessState(DebugState->Compiler);
+      if(State.IsRunning)
+      {
+	DEBUGTextLine("COMPILING\n");
+      }
+      else
+      {
+	DebugState->Compiling = false;
+      }
+    }
+    
     //DEBUGTextLine("/", v4{0.4f, 0.0f, 0.0f, 1.0f});
     //DEBUGTextLine("Ciao Roxie", v4{0.024f, 0.4f, 0.169f, 1.0f});
     loaded_font *Font = DebugState->DebugFont;
@@ -754,6 +783,10 @@ DEBUG_FRAME_END(DEBUGFrameEnd)
   
   if(DebugState)
   {
+    if(Memory->ExcutableReloaded)
+    {
+      RestartCollation(DebugState, GlobalDebugTable->CurrentEventArrayIndex);
+    }
     if(!DebugState->Paused)
     {
       if(DebugState->FrameCount >= MAX_DEBUG_EVENT_ARRAY_COUNT*4)

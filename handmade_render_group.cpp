@@ -186,7 +186,13 @@ entity_basis_result GetRenderEntityBasisP(render_transform *Transform, v3 Origin
 
   if(!Transform->Orthographic)
   {
-    real32 DistanceToPz = Transform->CameraDistanceAboveTarget - P.z;
+    real32 DistanceAboveTarget = Transform->CameraDistanceAboveTarget;
+    
+#if DEBUG_UseDebugCamera
+    DistanceAboveTarget += 50;
+#endif
+ 
+    real32 DistanceToPz = DistanceAboveTarget - P.z;
     real32 NearClipPlane = 0.20f;
 
     v3 RawXY = V3(P.xy, 1.0f);
