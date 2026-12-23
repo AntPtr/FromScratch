@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include "handmade_debug_variable.h"
+
 internal void RestartCollation(debug_state *DebugState, uint32 InvalidEventArrayIndex);
 
 inline debug_state *GetDebugState(game_memory *Memory)
@@ -445,11 +447,18 @@ bool32 MyStrCmp(const char *A, const char *B)
     return (*A == *B);
 }
 
-internal void WriteHandmadeConfig(debug_state *DebugState, bool32 UsedDebugCamera)
+internal void WriteHandmadeConfig(debug_state *DebugState)
 {
   char Temp[4096];
-  int TempSize = _snprintf_s(Temp, sizeof(Temp), "#define DEBUG_UseDebugCamera %d \n", UsedDebugCamera);
-  Platform.DEBUGWriteEntireFile("../code/handmade_config.h", TempSize, Temp);
+  char *At = Temp;
+  char *End = Temp + sizeof(Temp);
+  for(uint32 DebugVarIndex = 0; DebugVarIndex < ArrayCount(DebugVariableList); ++DebugVarIndex)
+  {
+    debug_variable *Var = DebugVariableList + DebugVarIndex;
+    At += _snprintf_s(At, (size_t)(End - At), (size_t)(End - At), "#define %s %d \n", Var->Name, Var->Value);
+  }
+
+  Platform.DEBUGWriteEntireFile("../code/handmade_config.h", (uint32)(At - Temp), Temp);
 
   if(!DebugState->Compiling)
   {
@@ -460,25 +469,16 @@ internal void WriteHandmadeConfig(debug_state *DebugState, bool32 UsedDebugCamer
 
 internal void DrawDebugMainMenu(debug_state *DebugState, render_group *RenderGroup, v2 MouseP)
 {
-  char *MenuItems[] =
-    {
-      "Toggle Profile Graph",
-      "Pause Debug Collation",
-      "Toggle Framerate Counter",
-      "Mark Loop Point",
-      "Toggle Entity Bounds",
-      "Toggle World Chunk Bounds"
-    };
-
   real32 MenuRadius = 200.0f;
-  real32 AngleSteps = Tau32 / (real32)ArrayCount(MenuItems);
+  real32 AngleSteps = Tau32 / (real32)ArrayCount(DebugVariableList);
   real32 BestDistanceSq = Real32Maximum;
-  uint32 NewHotMenuIndex = ArrayCount(MenuItems);
-  for(uint32 ItemIndex  = 0; ItemIndex < ArrayCount(MenuItems); ++ItemIndex)
+  uint32 NewHotMenuIndex = ArrayCount(DebugVariableList);
+  for(uint32 ItemIndex  = 0; ItemIndex < ArrayCount(DebugVariableList); ++ItemIndex)
   {
-    char *Item = MenuItems[ItemIndex];
+    debug_variable *Var = DebugVariableList + ItemIndex;
+    char *Item = Var->Name;
 
-    v4 Color = v4{1.0f, 1.0f, 1.0f, 1.0f};
+    v4 Color = Var->Value ? v4{1.0f, 1.0f, 1.0f, 1.0f} : v4{0.5f, 0.5f, 0.5f, 1.0f};
 
     if(ItemIndex == DebugState->HotMenuIndex)
     {
@@ -499,8 +499,14 @@ internal void DrawDebugMainMenu(debug_state *DebugState, render_group *RenderGro
     
     DEBUGTextOutAt(TextP - 0.5f*GetDim(TextBounds), Item, Color);
   }
-
-  DebugState->HotMenuIndex = NewHotMenuIndex;
+  if(LengthSq(MouseP - DebugState->MenuP) > Square(MenuRadius))
+  {
+    DebugState->HotMenuIndex = NewHotMenuIndex;
+  }
+  else
+  {
+    DebugState->HotMenuIndex = ArrayCount(DebugVariableList);
+  }
 }
 
 internal void DEBUGEnd(game_input *Input, loaded_bitmap *DrawBuffer)
@@ -527,19 +533,15 @@ internal void DEBUGEnd(game_input *Input, loaded_bitmap *DrawBuffer)
     else if(Input->MouseButtons[PlatformMouseButton_Rigth].HalfTransitionCount)
     {
       DrawDebugMainMenu(DebugState, RenderGroup, MouseP);
-      switch(DebugState->HotMenuIndex)
+      if(DebugState->HotMenuIndex < ArrayCount(DebugVariableList))
       {
-        case 0:
-	{
-	  DebugState->ProfileOn = !DebugState->ProfileOn;
-	}
-        case 1:
-	{
-	  DebugState->Paused = !DebugState->Paused;
-	}
-      }
+	DebugVariableList[DebugState->HotMenuIndex].Value = !DebugVariableList[DebugState->HotMenuIndex].Value;
+	WriteHandmadeConfig(DebugState);
 
-      WriteHandmadeConfig(DebugState, !DEBUG_UseDebugCamera);
+      }
+#if DEBUG_ShowProfiler
+      DebugState->ProfileOn = !DebugState->ProfileOn;
+#endif
     }
 
     if(DebugState->Compiling)

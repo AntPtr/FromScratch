@@ -998,7 +998,9 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
       {
 	real32 GroundSideInMeters =  World->ChunkDimInMeters.x;
 	PushBitmap(RenderGroup, Bitmap, Delta, GroundSideInMeters);
+#if DEBUG_GroundOutline
 	PushRectOutline(RenderGroup, Delta, v2{GroundSideInMeters, GroundSideInMeters}, v4{1.0f, 1.0f, 0.0f, 1.0f});
+#endif
       }
     }
   }
@@ -1277,7 +1279,7 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
 	    Cel->VelocityTimesDensity = Density*Particle->dP;
 
 	  }
-#if 0
+#if DEBUG_Particels
 	  for(uint32 Y = 0; Y < PARTICLE_CEL_DIM; ++Y)
 	  {
 	    for(uint32 X = 0; X < PARTICLE_CEL_DIM; ++X)
@@ -1382,11 +1384,13 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
 
         case EntityType_Space:
 	{
+#if DEBUG_SpaceOutline
 	  for(uint32 VolumeIndex = 0; VolumeIndex < Entity->Collision->VolumeCount; ++VolumeIndex)
 	  {
 	    sim_entity_collision_volume *Volume = Entity->Collision->Volumes + VolumeIndex; 
 	    PushRectOutline(RenderGroup, Volume->OffsetP - v3{0, 0, 0.5f*Volume->Dim.z}, Volume->Dim.xy, v4{0.0f, 0.5f, 1, 1});
 	  }
+#endif
         } break;
 	
         default:

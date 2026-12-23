@@ -279,22 +279,22 @@ internal void EndSim(sim_region *SimRegion, game_state *GameState)
     {
       world_position NewCameraP = GameState->CameraP;
       NewCameraP.ChunkZ = Stored->P.ChunkZ;
-#if 0
-      if(CameraFollowingEntity.High->P.x > (9.0f * World->TileSideInMeter))
+#if DEBUG_UseRoomBaseCamera
+      if(CameraFollowingEntity.High->P.x > (9.0f))
       {
-	NewCameraP.ChunkX += 17; 
+	NewCameraP = MapIntoChunkSpace(GameStat->World, NewCameraP, V3(18.0f, 0.0f, 0.0f)); 
       }
-      if(CameraFollowingEntity.High->P.x < -(9.0f * World->TileSideInMeter))
+      if(CameraFollowingEntity.High->P.x < -(9.0f))
       {
-	NewCameraP.ChunkX -= 17; 
+	NewCameraP = MapIntoChunkSpace(GameStat->World, NewCameraP, V3(-18.0f, 0.0f, 0.0f)); 
       }
-      if(CameraFollowingEntity.High->P.y > (5.0f * World->TileSideInMeter))
+      if(CameraFollowingEntity.High->P.y > (5.0f))
       {
-	NewCameraP.ChunkY += 9; 
+	NewCameraP = MapIntoChunkSpace(GameStat->World, NewCameraP, V3(18.0f, 10.0f, 0.0f)); 
       }
-      if(CameraFollowingEntity.High->P.y < -(5.0f * World->TileSideInMeter))
+      if(CameraFollowingEntity.High->P.y < -(5.0f))
       {
-	NewCameraP.ChunkY -= 9; 
+	NewCameraP = MapIntoChunkSpace(GameStat->World, NewCameraP, V3(0.0f, -10.0f, 0.0f)); 
       }
 #else
       //real32 CameraZOffset = NewCameraP.Offset_.z;
